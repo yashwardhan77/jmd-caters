@@ -71,7 +71,23 @@ export interface LiveCounter {
   id: string;
   title: string;
   description: string;
+  pricePerPlate?: number;
   items: string[];
   image: string;
   popular?: boolean;
+  active?: boolean;
+}
+
+export interface BusinessSettings {
+  name: string;
+  tagline: string;
+  address: string;
+  city: string;
+  state: string;
+  pincode: string;
+  email: string;
+  primaryPhone: string;
+  primaryWhatsapp: string;
+  contacts: BusinessContact[];
+  adminPasscode: string;
 }

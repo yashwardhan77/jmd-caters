@@ -1,12 +1,29 @@
 import { supabase, isSupabaseConfigured } from "./client";
-import { CateringPackage, Enquiry, GalleryItem, Testimonial } from "@/types";
-import { INITIAL_PACKAGES, INITIAL_GALLERY, INITIAL_TESTIMONIALS } from "../constants";
+import { CateringPackage, Enquiry, GalleryItem, Testimonial, LiveCounter, BusinessSettings } from "@/types";
+import { INITIAL_PACKAGES, INITIAL_GALLERY, INITIAL_TESTIMONIALS, LIVE_COUNTERS, BUSINESS_INFO } from "../constants";
 
 const STORAGE_KEYS = {
   PACKAGES: "jmd_packages_data",
   GALLERY: "jmd_gallery_data",
   TESTIMONIALS: "jmd_testimonials_data",
   ENQUIRIES: "jmd_enquiries_data",
+  COUNTERS: "jmd_live_counters_data",
+  SETTINGS: "jmd_business_settings_data",
+};
+
+// Default initial settings
+export const DEFAULT_SETTINGS: BusinessSettings = {
+  name: BUSINESS_INFO.name,
+  tagline: BUSINESS_INFO.tagline,
+  address: BUSINESS_INFO.address,
+  city: BUSINESS_INFO.city,
+  state: BUSINESS_INFO.state,
+  pincode: BUSINESS_INFO.pincode,
+  email: BUSINESS_INFO.email,
+  primaryPhone: BUSINESS_INFO.primaryPhone,
+  primaryWhatsapp: BUSINESS_INFO.primaryWhatsapp,
+  contacts: BUSINESS_INFO.contacts,
+  adminPasscode: "7777",
 };
 
 // Safe LocalStorage helpers
@@ -49,8 +66,8 @@ export async function getPackages(): Promise<CateringPackage[]> {
           isRoyal: Boolean(d.is_royal),
           category: d.category || "wedding",
           image: d.image_url || "/images/hero_wedding_catering.jpg",
-          courses: d.courses || [],
-          features: d.features || [],
+          courses: Array.isArray(d.courses) ? d.courses : [],
+          features: Array.isArray(d.features) ? d.features : [],
           active: d.active !== false,
         }));
       }
@@ -90,7 +107,6 @@ export async function savePackage(pkg: CateringPackage): Promise<{ success: bool
     }
   }
 
-  // Always update local cache
   const current = getLocalItem<CateringPackage[]>(STORAGE_KEYS.PACKAGES, INITIAL_PACKAGES);
   const exists = current.some((p) => p.id === pkg.id);
   const updated = exists ? current.map((p) => (p.id === pkg.id ? pkg : p)) : [pkg, ...current];
@@ -108,6 +124,77 @@ export async function deletePackage(id: string): Promise<{ success: boolean }> {
   }
   const current = getLocalItem<CateringPackage[]>(STORAGE_KEYS.PACKAGES, INITIAL_PACKAGES);
   setLocalItem(STORAGE_KEYS.PACKAGES, current.filter((p) => p.id !== id));
+  return { success: true };
+}
+
+/* ==================== LIVE COUNTERS API ==================== */
+export async function getLiveCounters(): Promise<LiveCounter[]> {
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from("live_counters")
+        .select("*")
+        .order("created_at", { ascending: true });
+
+      if (!error && data && data.length > 0) {
+        return data.map((d) => ({
+          id: String(d.id),
+          title: d.title,
+          description: d.description || "",
+          pricePerPlate: Number(d.price_per_plate || 50),
+          items: Array.isArray(d.items) ? d.items : [],
+          image: d.image_url || "/images/live_chaat_counter.jpg",
+          popular: Boolean(d.popular),
+          active: d.active !== false,
+        }));
+      }
+    } catch (e) {
+      console.warn("Supabase live counters fetch error:", e);
+    }
+  }
+  return getLocalItem<LiveCounter[]>(STORAGE_KEYS.COUNTERS, LIVE_COUNTERS);
+}
+
+export async function saveLiveCounter(counter: LiveCounter): Promise<{ success: boolean }> {
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const dbRow = {
+        title: counter.title,
+        description: counter.description,
+        price_per_plate: counter.pricePerPlate || 50,
+        items: counter.items,
+        image_url: counter.image,
+        popular: counter.popular,
+        active: counter.active !== false,
+      };
+
+      if (counter.id && !counter.id.startsWith("cnt-custom-")) {
+        await supabase.from("live_counters").update(dbRow).eq("id", counter.id);
+      } else {
+        await supabase.from("live_counters").insert([dbRow]);
+      }
+    } catch (e) {
+      console.warn("Supabase live counter save error:", e);
+    }
+  }
+
+  const current = getLocalItem<LiveCounter[]>(STORAGE_KEYS.COUNTERS, LIVE_COUNTERS);
+  const exists = current.some((c) => c.id === counter.id);
+  const updated = exists ? current.map((c) => (c.id === counter.id ? counter : c)) : [counter, ...current];
+  setLocalItem(STORAGE_KEYS.COUNTERS, updated);
+  return { success: true };
+}
+
+export async function deleteLiveCounter(id: string): Promise<{ success: boolean }> {
+  if (isSupabaseConfigured && supabase) {
+    try {
+      await supabase.from("live_counters").delete().eq("id", id);
+    } catch (e) {
+      console.warn("Supabase live counter delete error:", e);
+    }
+  }
+  const current = getLocalItem<LiveCounter[]>(STORAGE_KEYS.COUNTERS, LIVE_COUNTERS);
+  setLocalItem(STORAGE_KEYS.COUNTERS, current.filter((c) => c.id !== id));
   return { success: true };
 }
 
@@ -287,7 +374,6 @@ export async function getEnquiries(): Promise<Enquiry[]> {
     }
   }
 
-  // If no enquiries exist yet, seed a couple of realistic demo inquiries
   const local = getLocalItem<Enquiry[]>(STORAGE_KEYS.ENQUIRIES, []);
   if (local.length === 0) {
     const demo: Enquiry[] = [
@@ -355,5 +441,41 @@ export async function deleteEnquiry(id: string): Promise<{ success: boolean }> {
     STORAGE_KEYS.ENQUIRIES,
     current.filter((e) => e.id !== id)
   );
+  return { success: true };
+}
+
+/* ==================== SETTINGS API ==================== */
+export async function getSettings(): Promise<BusinessSettings> {
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from("settings")
+        .select("*")
+        .eq("id", 1)
+        .single();
+
+      if (!error && data && data.settings_json) {
+        return data.settings_json as BusinessSettings;
+      }
+    } catch (e) {
+      console.warn("Supabase settings fetch failed:", e);
+    }
+  }
+  return getLocalItem<BusinessSettings>(STORAGE_KEYS.SETTINGS, DEFAULT_SETTINGS);
+}
+
+export async function saveSettings(settings: BusinessSettings): Promise<{ success: boolean }> {
+  if (isSupabaseConfigured && supabase) {
+    try {
+      await supabase.from("settings").upsert({
+        id: 1,
+        settings_json: settings,
+        updated_at: new Date().toISOString(),
+      });
+    } catch (e) {
+      console.warn("Supabase settings save failed:", e);
+    }
+  }
+  setLocalItem(STORAGE_KEYS.SETTINGS, settings);
   return { success: true };
 }

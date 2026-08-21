@@ -3,13 +3,15 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { getGallery, saveGalleryItem, deleteGalleryItem } from "@/lib/supabase/api";
+import { uploadImageToSupabase } from "@/lib/supabase/storage";
 import { GalleryItem } from "@/types";
-import { Camera, Plus, Trash2, X, Save, Eye } from "lucide-react";
+import { Camera, Plus, Trash2, X, Save, Upload, Eye } from "lucide-react";
 
 export default function AdminGalleryPage() {
   const [gallery, setGallery] = useState<GalleryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [newItem, setNewItem] = useState<Partial<GalleryItem>>({
     title: "",
     category: "wedding",
@@ -31,6 +33,21 @@ export default function AdminGalleryPage() {
   useEffect(() => {
     loadData();
   }, []);
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+    try {
+      const res = await uploadImageToSupabase(file, "gallery");
+      if (res.url) {
+        setNewItem((prev) => ({ ...prev, imageUrl: res.url || "" }));
+      }
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,7 +87,7 @@ export default function AdminGalleryPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
         <div>
           <span className="text-[10px] uppercase font-bold text-[#E7C970] tracking-wider">
-            Photo Management
+            Photo Portfolio Management
           </span>
           <h1 className="font-royal text-2xl sm:text-3xl font-bold text-[#F5E6B3]">
             Event Gallery ({gallery.length})
@@ -132,12 +149,12 @@ export default function AdminGalleryPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-[#240808] border-2 border-[#C9A84C] text-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <h2 className="font-royal text-lg font-bold text-[#F5E6B3]">Add Photo to Gallery</h2>
+              <h2 className="font-royal text-lg font-bold text-[#F5E6B3]">Upload Photo to Gallery</h2>
               <button
                 onClick={() => setModalOpen(false)}
                 className="p-1 rounded-full text-white/60 hover:text-white"
               >
-                <X className="w-5 h-5" />
+                <X className="w-6 h-6" />
               </button>
             </div>
 
@@ -173,18 +190,31 @@ export default function AdminGalleryPage() {
                 </select>
               </div>
 
+              {/* Upload to Supabase Storage Bucket */}
               <div>
                 <label className="block uppercase font-bold text-[#C9A84C] mb-1">
-                  Image URL / Relative Path *
+                  Photo Image / Supabase Bucket Upload *
                 </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="/images/hero_wedding_catering.jpg"
-                  value={newItem.imageUrl}
-                  onChange={(e) => setNewItem({ ...newItem, imageUrl: e.target.value })}
-                  className="w-full bg-[#140303] border border-white/20 rounded-xl p-2.5 text-white focus:border-[#C9A84C] focus:outline-none"
-                />
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    required
+                    placeholder="/images/hero_wedding_catering.jpg"
+                    value={newItem.imageUrl}
+                    onChange={(e) => setNewItem({ ...newItem, imageUrl: e.target.value })}
+                    className="flex-1 bg-[#140303] border border-white/20 rounded-xl p-2 text-white font-mono"
+                  />
+                  <label className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white cursor-pointer flex items-center gap-1 shrink-0 font-semibold">
+                    <Upload className="w-3.5 h-3.5 text-[#C9A84C]" />
+                    <span>{uploading ? "Uploading..." : "Upload"}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleFileUpload}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
               </div>
 
               <div>
@@ -193,7 +223,7 @@ export default function AdminGalleryPage() {
                 </label>
                 <textarea
                   rows={2}
-                  placeholder="e.g. Traditional wedding banquet for 1000 guests in Jhalawar."
+                  placeholder="e.g. Traditional royal wedding banquet for 1000 guests in Jhalawar."
                   value={newItem.description}
                   onChange={(e) => setNewItem({ ...newItem, description: e.target.value })}
                   className="w-full bg-[#140303] border border-white/20 rounded-xl p-2.5 text-white focus:border-[#C9A84C] focus:outline-none"
@@ -204,7 +234,7 @@ export default function AdminGalleryPage() {
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-white/10 text-white"
+                  className="px-4 py-2 rounded-xl bg-white/10 text-white font-semibold"
                 >
                   Cancel
                 </button>

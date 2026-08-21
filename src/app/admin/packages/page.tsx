@@ -3,14 +3,17 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { getPackages, savePackage, deletePackage } from "@/lib/supabase/api";
-import { CateringPackage } from "@/types";
-import { Utensils, Plus, Edit2, Trash2, Check, X, Save, Eye, DollarSign, Users } from "lucide-react";
+import { uploadImageToSupabase } from "@/lib/supabase/storage";
+import { CateringPackage, MenuCourse } from "@/types";
+import { Utensils, Plus, Edit2, Trash2, Check, X, Save, Eye, Upload, Sparkles } from "lucide-react";
 
 export default function AdminPackagesPage() {
   const [packages, setPackages] = useState<CateringPackage[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingPkg, setEditingPkg] = useState<CateringPackage | null>(null);
   const [isNew, setIsNew] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [featuresString, setFeaturesString] = useState("");
 
   const loadData = async () => {
     setLoading(true);
@@ -30,41 +33,105 @@ export default function AdminPackagesPage() {
     const newPkg: CateringPackage = {
       id: "pkg-custom-" + Date.now(),
       name: "New Catering Package",
-      tagline: "Custom curated menu for events",
-      pricePerPlate: 500,
+      tagline: "Custom curated royal menu",
+      pricePerPlate: 550,
       minGuests: 100,
       category: "wedding",
       image: "/images/hero_wedding_catering.jpg",
       courses: [
         {
           category: "Welcome Drinks & Starters",
-          items: ["Fresh Mint Lemonade", "Hara Bhara Kebab", "Crispy Corn"],
+          items: ["Fresh Mint Lemonade", "Hara Bhara Kebab", "Crispy Paneer Tikka"],
         },
         {
           category: "Main Course Royale",
-          items: ["Paneer Butter Masala", "Dal Makhani", "Jeera Rice", "Assorted Breads"],
+          items: ["Paneer Butter Masala", "Dal Makhani", "Jeera Basmati Rice", "Butter Naan & Tandoori Roti"],
         },
         {
-          category: "Desserts",
-          items: ["Gulab Jamun", "Ice Cream"],
+          category: "Royal Desserts",
+          items: ["Hot Gulab Jamun", "Saffron Kheer"],
         },
       ],
       features: [
-        "Full Buffet Table Setup",
-        "Uniformed Service Staff",
+        "Full Royal Buffet Setup & Brass Chafing Dishes",
+        "Uniformed Service Staff & Station Captains",
         "Mineral RO Water Setup",
       ],
       active: true,
     };
     setEditingPkg(newPkg);
+    setFeaturesString(newPkg.features.join("\n"));
     setIsNew(true);
+  };
+
+  const handleEdit = (pkg: CateringPackage) => {
+    setEditingPkg(pkg);
+    setFeaturesString(pkg.features.join("\n"));
+    setIsNew(false);
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !editingPkg) return;
+
+    setUploading(true);
+    try {
+      const res = await uploadImageToSupabase(file, "packages");
+      if (res.url) {
+        setEditingPkg({ ...editingPkg, image: res.url });
+      }
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  // Course management inside package editor
+  const handleAddCourse = () => {
+    if (!editingPkg) return;
+    const newCourse: MenuCourse = {
+      category: "New Course Category",
+      items: ["Dish item 1", "Dish item 2"],
+    };
+    setEditingPkg({
+      ...editingPkg,
+      courses: [...editingPkg.courses, newCourse],
+    });
+  };
+
+  const handleUpdateCourseCategory = (index: number, newCat: string) => {
+    if (!editingPkg) return;
+    const updated = [...editingPkg.courses];
+    updated[index].category = newCat;
+    setEditingPkg({ ...editingPkg, courses: updated });
+  };
+
+  const handleUpdateCourseItems = (index: number, itemsStr: string) => {
+    if (!editingPkg) return;
+    const items = itemsStr.split(",").map((s) => s.trim()).filter(Boolean);
+    const updated = [...editingPkg.courses];
+    updated[index].items = items;
+    setEditingPkg({ ...editingPkg, courses: updated });
+  };
+
+  const handleDeleteCourse = (index: number) => {
+    if (!editingPkg) return;
+    const updated = editingPkg.courses.filter((_, idx) => idx !== index);
+    setEditingPkg({ ...editingPkg, courses: updated });
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingPkg) return;
 
-    await savePackage(editingPkg);
+    const features = featuresString
+      .split("\n")
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    await savePackage({
+      ...editingPkg,
+      features,
+    });
     await loadData();
     setEditingPkg(null);
     setIsNew(false);
@@ -110,7 +177,7 @@ export default function AdminPackagesPage() {
               className="p-5 rounded-2xl bg-[#240808] border border-[#C9A84C]/30 flex flex-col justify-between space-y-4"
             >
               <div className="space-y-3">
-                <div className="relative h-40 w-full rounded-xl overflow-hidden bg-stone-900">
+                <div className="relative h-44 w-full rounded-xl overflow-hidden bg-stone-900">
                   <Image src={pkg.image} alt={pkg.name} fill className="object-cover" />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
                   <div className="absolute bottom-2 left-3 right-3 flex justify-between items-end">
@@ -128,22 +195,28 @@ export default function AdminPackagesPage() {
                   <p className="text-xs text-white/70 mt-0.5 line-clamp-2">{pkg.tagline}</p>
                 </div>
 
-                <div className="text-xs text-[#E7C970] font-semibold">
-                  {pkg.courses.length} Course Categories ({pkg.courses.reduce((acc, c) => acc + c.items.length, 0)} Items)
+                <div className="space-y-1 text-xs text-white/70">
+                  <span className="font-bold text-[#E7C970] text-[11px] block">
+                    {pkg.courses.length} Menu Categories:
+                  </span>
+                  <div className="flex flex-wrap gap-1">
+                    {pkg.courses.map((c, i) => (
+                      <span key={i} className="px-2 py-0.5 rounded bg-black/30 text-[10px] text-stone-300">
+                        {c.category} ({c.items.length})
+                      </span>
+                    ))}
+                  </div>
                 </div>
               </div>
 
               {/* Actions */}
               <div className="flex items-center justify-between pt-3 border-t border-white/10">
                 <button
-                  onClick={() => {
-                    setEditingPkg(pkg);
-                    setIsNew(false);
-                  }}
+                  onClick={() => handleEdit(pkg)}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition-colors"
                 >
                   <Edit2 className="w-3.5 h-3.5 text-[#C9A84C]" />
-                  <span>Edit</span>
+                  <span>Edit Full Menu</span>
                 </button>
 
                 <button
@@ -162,7 +235,7 @@ export default function AdminPackagesPage() {
       {/* Edit / Add Modal */}
       {editingPkg && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#240808] border-2 border-[#C9A84C] text-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl flex flex-col">
+          <div className="bg-[#240808] border-2 border-[#C9A84C] text-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl flex flex-col">
             <div className="p-6 border-b border-[#C9A84C]/40 flex items-center justify-between sticky top-0 bg-[#240808] z-10">
               <h2 className="font-royal text-xl font-bold text-[#F5E6B3]">
                 {isNew ? "Create New Catering Package" : `Edit: ${editingPkg.name}`}
@@ -175,10 +248,11 @@ export default function AdminPackagesPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSave} className="p-6 space-y-4 flex-1">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold uppercase text-[#C9A84C] mb-1">
+            <form onSubmit={handleSave} className="p-6 space-y-5 flex-1 text-xs">
+              {/* Basic Fields */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="sm:col-span-2">
+                  <label className="block font-bold uppercase text-[#C9A84C] mb-1">
                     Package Name *
                   </label>
                   <input
@@ -186,42 +260,12 @@ export default function AdminPackagesPage() {
                     required
                     value={editingPkg.name}
                     onChange={(e) => setEditingPkg({ ...editingPkg, name: e.target.value })}
-                    className="w-full bg-[#140303] border border-white/20 rounded-xl p-2.5 text-xs text-white focus:border-[#C9A84C] focus:outline-none"
+                    className="w-full bg-[#140303] border border-white/20 rounded-xl p-2.5 text-white focus:border-[#C9A84C] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase text-[#C9A84C] mb-1">
-                    Price Per Plate (₹) *
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    value={editingPkg.pricePerPlate}
-                    onChange={(e) =>
-                      setEditingPkg({ ...editingPkg, pricePerPlate: Number(e.target.value) })
-                    }
-                    className="w-full bg-[#140303] border border-white/20 rounded-xl p-2.5 text-xs text-white focus:border-[#C9A84C] focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase text-[#C9A84C] mb-1">
-                    Min Guests *
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    value={editingPkg.minGuests}
-                    onChange={(e) =>
-                      setEditingPkg({ ...editingPkg, minGuests: Number(e.target.value) })
-                    }
-                    className="w-full bg-[#140303] border border-white/20 rounded-xl p-2.5 text-xs text-white focus:border-[#C9A84C] focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase text-[#C9A84C] mb-1">
+                  <label className="block font-bold uppercase text-[#C9A84C] mb-1">
                     Category
                   </label>
                   <select
@@ -229,7 +273,7 @@ export default function AdminPackagesPage() {
                     onChange={(e) =>
                       setEditingPkg({ ...editingPkg, category: e.target.value as any })
                     }
-                    className="w-full bg-[#140303] border border-white/20 rounded-xl p-2.5 text-xs text-white focus:border-[#C9A84C] focus:outline-none"
+                    className="w-full bg-[#140303] border border-white/20 rounded-xl p-2.5 text-white focus:border-[#C9A84C] focus:outline-none"
                   >
                     <option value="wedding">Wedding</option>
                     <option value="reception">Reception / Sangeet</option>
@@ -240,51 +284,166 @@ export default function AdminPackagesPage() {
                 </div>
               </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-bold uppercase text-[#C9A84C] mb-1">
+                    Price Per Plate (₹) *
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    value={editingPkg.pricePerPlate}
+                    onChange={(e) =>
+                      setEditingPkg({ ...editingPkg, pricePerPlate: Number(e.target.value) })
+                    }
+                    className="w-full bg-[#140303] border border-white/20 rounded-xl p-2.5 text-white focus:border-[#C9A84C] focus:outline-none font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold uppercase text-[#C9A84C] mb-1">
+                    Minimum Guests *
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    value={editingPkg.minGuests}
+                    onChange={(e) =>
+                      setEditingPkg({ ...editingPkg, minGuests: Number(e.target.value) })
+                    }
+                    className="w-full bg-[#140303] border border-white/20 rounded-xl p-2.5 text-white focus:border-[#C9A84C] focus:outline-none font-mono"
+                  />
+                </div>
+              </div>
+
               <div>
-                <label className="block text-xs font-bold uppercase text-[#C9A84C] mb-1">
+                <label className="block font-bold uppercase text-[#C9A84C] mb-1">
                   Tagline / Subtitle
                 </label>
                 <input
                   type="text"
                   value={editingPkg.tagline}
                   onChange={(e) => setEditingPkg({ ...editingPkg, tagline: e.target.value })}
-                  className="w-full bg-[#140303] border border-white/20 rounded-xl p-2.5 text-xs text-white focus:border-[#C9A84C] focus:outline-none"
+                  className="w-full bg-[#140303] border border-white/20 rounded-xl p-2.5 text-white focus:border-[#C9A84C] focus:outline-none"
                 />
               </div>
 
+              {/* Image Upload to Bucket */}
               <div>
-                <label className="block text-xs font-bold uppercase text-[#C9A84C] mb-1">
-                  Image Path / URL
+                <label className="block font-bold uppercase text-[#C9A84C] mb-1">
+                  Package Image / Supabase Storage Bucket
                 </label>
-                <input
-                  type="text"
-                  value={editingPkg.image}
-                  onChange={(e) => setEditingPkg({ ...editingPkg, image: e.target.value })}
-                  className="w-full bg-[#140303] border border-white/20 rounded-xl p-2.5 text-xs text-white focus:border-[#C9A84C] focus:outline-none"
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={editingPkg.image}
+                    onChange={(e) => setEditingPkg({ ...editingPkg, image: e.target.value })}
+                    className="flex-1 bg-[#140303] border border-white/20 rounded-xl p-2 text-white font-mono"
+                  />
+                  <label className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white cursor-pointer flex items-center gap-1 shrink-0 font-semibold">
+                    <Upload className="w-3.5 h-3.5 text-[#C9A84C]" />
+                    <span>{uploading ? "Uploading..." : "Upload File"}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImageUpload}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+              </div>
+
+              {/* Dynamic Menu Courses Builder */}
+              <div className="space-y-3 pt-2">
+                <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                  <span className="font-bold uppercase text-[#E7C970] tracking-wider">
+                    Menu Courses & Dishes Breakdown:
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleAddCourse}
+                    className="px-2.5 py-1 rounded-lg bg-[#C9A84C] text-[#240808] text-[11px] font-bold flex items-center gap-1"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>Add Course</span>
+                  </button>
+                </div>
+
+                <div className="space-y-3">
+                  {editingPkg.courses.map((course, cIdx) => (
+                    <div
+                      key={cIdx}
+                      className="p-3.5 rounded-xl bg-[#180404] border border-white/10 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <input
+                          type="text"
+                          value={course.category}
+                          onChange={(e) => handleUpdateCourseCategory(cIdx, e.target.value)}
+                          placeholder="Category (e.g. Appetizers, Main Course)"
+                          className="flex-1 bg-[#240808] border border-white/20 rounded-lg p-1.5 text-white font-bold text-xs"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteCourse(cIdx)}
+                          className="p-1.5 rounded bg-red-950 text-red-400 hover:text-red-200"
+                          title="Remove Course"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+
+                      <div>
+                        <label className="block text-[10px] text-white/50 mb-0.5">
+                          Dishes in this course (comma-separated):
+                        </label>
+                        <input
+                          type="text"
+                          value={course.items.join(", ")}
+                          onChange={(e) => handleUpdateCourseItems(cIdx, e.target.value)}
+                          placeholder="Paneer Butter Masala, Dal Makhani, Jeera Rice"
+                          className="w-full bg-[#240808] border border-white/20 rounded-lg p-1.5 text-white text-xs"
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Features (One per line) */}
+              <div>
+                <label className="block font-bold uppercase text-[#C9A84C] mb-1">
+                  Package Service Inclusions (One per line)
+                </label>
+                <textarea
+                  rows={3}
+                  value={featuresString}
+                  onChange={(e) => setFeaturesString(e.target.value)}
+                  className="w-full bg-[#140303] border border-white/20 rounded-xl p-2.5 text-white focus:border-[#C9A84C] focus:outline-none"
                 />
               </div>
 
-              <div className="flex items-center gap-6 pt-2">
-                <label className="flex items-center gap-2 text-xs text-white cursor-pointer">
+              <div className="flex items-center gap-6 pt-1">
+                <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={Boolean(editingPkg.isPopular)}
                     onChange={(e) =>
                       setEditingPkg({ ...editingPkg, isPopular: e.target.checked })
                     }
-                    className="rounded border-gray-400 accent-[#C9A84C]"
+                    className="rounded accent-[#C9A84C]"
                   />
                   <span>Mark as Most Popular</span>
                 </label>
 
-                <label className="flex items-center gap-2 text-xs text-white cursor-pointer">
+                <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={Boolean(editingPkg.isRoyal)}
                     onChange={(e) =>
                       setEditingPkg({ ...editingPkg, isRoyal: e.target.checked })
                     }
-                    className="rounded border-gray-400 accent-[#C9A84C]"
+                    className="rounded accent-[#C9A84C]"
                   />
                   <span>Mark as Royal Specialty</span>
                 </label>
@@ -294,17 +453,17 @@ export default function AdminPackagesPage() {
                 <button
                   type="button"
                   onClick={() => setEditingPkg(null)}
-                  className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold"
+                  className="px-4 py-2 rounded-xl bg-white/10 text-white font-semibold"
                 >
                   Cancel
                 </button>
 
                 <button
                   type="submit"
-                  className="flex items-center gap-2 px-6 py-2 rounded-xl bg-gradient-to-r from-[#C9A84C] to-[#E7C970] text-[#240808] font-bold text-xs uppercase tracking-wider shadow"
+                  className="flex items-center gap-2 px-6 py-2 rounded-xl bg-gradient-to-r from-[#C9A84C] to-[#E7C970] text-[#240808] font-bold uppercase tracking-wider shadow"
                 >
                   <Save className="w-4 h-4" />
-                  <span>Save Package</span>
+                  <span>Save Full Package</span>
                 </button>
               </div>
             </form>

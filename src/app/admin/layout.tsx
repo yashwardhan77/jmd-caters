@@ -8,13 +8,14 @@ import {
   LayoutDashboard,
   Inbox,
   Utensils,
+  Flame,
   Camera,
   Star,
+  Settings,
   LogOut,
   ExternalLink,
   Menu,
   X,
-  Sparkles,
 } from "lucide-react";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -24,7 +25,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
-    // If login page, skip check
     if (pathname === "/admin/login") {
       setAuthorized(true);
       return;
@@ -58,10 +58,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   const navItems = [
     { name: "Dashboard Overview", href: "/admin", icon: LayoutDashboard },
-    { name: "Booking Enquiries", href: "/admin/enquiries", icon: Inbox },
+    { name: "Booking Inquiries", href: "/admin/enquiries", icon: Inbox },
     { name: "Menu Packages", href: "/admin/packages", icon: Utensils },
+    { name: "Live Food Stalls", href: "/admin/live-counters", icon: Flame },
     { name: "Photo Gallery", href: "/admin/gallery", icon: Camera },
     { name: "Testimonials", href: "/admin/testimonials", icon: Star },
+    { name: "Business Settings", href: "/admin/settings", icon: Settings },
   ];
 
   return (
@@ -105,7 +107,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
 
           {/* Navigation Links */}
-          <nav className="space-y-1.5">
+          <nav className="space-y-1">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = pathname === item.href;
