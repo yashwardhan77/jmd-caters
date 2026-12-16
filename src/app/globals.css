@@ -1,121 +1,49 @@
 @import "tailwindcss";
 
+/* Make Tailwind's font-sans use the site's body font (set by next/font). */
+@theme inline {
+  --font-sans: var(--font-body), system-ui, -apple-system, sans-serif;
+}
+
 :root {
-  --maroon-dark: #3F0B0B;
-  --maroon-primary: #6B1A1A;
-  --maroon-light: #8E2626;
-  --gold-dark: #A67C1E;
-  --gold-primary: #C9A84C;
-  --gold-light: #E7C970;
-  --gold-shimmer: #F5E6B3;
-  --cream-bg: #FAF6F0;
-  --cream-card: #FFFFFF;
-  --charcoal: #1E1A1A;
+  --maroon-dark: #3f0b0b;
+  --maroon: #6b1a1a;
+  --gold: #c9a84c;
+  --cream: #faf6f0;
+  --ink: #1e1a1a;
+  --muted: #5c4d45;
 }
 
 body {
-  background-color: var(--cream-bg);
-  color: var(--charcoal);
+  background-color: var(--cream);
+  color: var(--ink);
   font-family: var(--font-body), system-ui, -apple-system, sans-serif;
   overflow-x: hidden;
 }
 
-/* Custom Scrollbar */
-::-webkit-scrollbar {
-  width: 9px;
-}
-::-webkit-scrollbar-track {
-  background: #f1ede6;
-}
-::-webkit-scrollbar-thumb {
-  background: #c9a84c;
-  border-radius: 4px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #a67c1e;
+/* Headings (in the base layer so utilities like font-sans can override them) */
+@layer base {
+  h1,
+  h2,
+  h3,
+  .font-royal {
+    font-family: var(--font-royal), "Playfair Display", Georgia, serif;
+  }
 }
 
-/* Headings font */
-h1, h2, h3, h4, .font-royal {
-  font-family: var(--font-royal), 'Playfair Display', Georgia, serif;
+/* Hindi text falls back to the system Devanagari font */
+:lang(hi) {
+  font-family: "Noto Sans Devanagari", "Nirmala UI", "Mangal", var(--font-body), sans-serif;
 }
 
-/* Gold Gradient utilities */
-.bg-gold-gradient {
-  background: linear-gradient(135deg, #D4AF37 0%, #F5E6B3 50%, #AA771C 100%);
-}
-
-.text-gold-gradient {
-  background: linear-gradient(135deg, #D4AF37 0%, #F5E6B3 50%, #C9A84C 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.bg-maroon-gradient {
-  background: linear-gradient(145deg, #4A0E0E 0%, #6B1A1A 60%, #8A2222 100%);
-}
-
-.bg-maroon-dark-gradient {
-  background: linear-gradient(180deg, #2A0808 0%, #3D0C0C 50%, #1F0505 100%);
-}
-
-/* Royal card border & shadow */
+/* Cards used by the admin login screen */
 .royal-card {
   background: #ffffff;
-  border: 1px solid rgba(201, 168, 76, 0.25);
-  box-shadow: 0 10px 30px -10px rgba(107, 26, 26, 0.08), 0 4px 12px rgba(201, 168, 76, 0.05);
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.royal-card:hover {
-  border-color: rgba(201, 168, 76, 0.6);
-  box-shadow: 0 20px 40px -15px rgba(107, 26, 26, 0.16), 0 0 25px rgba(201, 168, 76, 0.15);
-  transform: translateY(-4px);
+  border: 1px solid rgba(30, 26, 26, 0.1);
 }
 
 .royal-card-dark {
-  background: linear-gradient(160deg, #380d0d 0%, #240808 100%);
-  border: 1px solid rgba(201, 168, 76, 0.35);
-  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
-}
-
-.ornate-border {
-  position: relative;
-}
-.ornate-border::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 80px;
-  height: 3px;
-  background: linear-gradient(90deg, transparent, #C9A84C, transparent);
-}
-
-/* Shimmer animation */
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
-}
-
-.animate-shimmer {
-  background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.3) 50%, rgba(255,255,255,0) 100%);
-  background-size: 200% 100%;
-  animation: shimmer 3s infinite;
-}
-
-/* Glassmorphism */
-.glass-panel {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(201, 168, 76, 0.2);
-}
-
-.glass-panel-dark {
-  background: rgba(42, 8, 8, 0.85);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: #2e0a0a;
   border: 1px solid rgba(201, 168, 76, 0.3);
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.35);
 }

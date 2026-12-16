@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
+import { SITE_URL } from "@/lib/site-url";
 
 const playfair = Playfair_Display({
   subsets: ["latin"],
@@ -15,37 +16,27 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://jmdcaters.com"),
-  title: "JMD Events & Caters | Royal Wedding & Event Catering in Jhalawar, Rajasthan",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "JMD Events & Caters | Pure veg wedding catering in Jhalawar",
+    template: "%s | JMD Events & Caters, Jhalawar",
+  },
   description:
-    "JMD Events & Caters - Premier luxury wedding catering, grand buffet feasts, authentic Rajasthani Dal Baati Churma, and live food counters in Jhalawar, Kota, and Hadoti region. Managed by Himmat Singh Hada, Vijay Singh Hada & Ajay Singh Khinchi.",
+    "Pure veg catering for weddings and functions in Jhalawar, Kota, Bundi and Baran. Dal baati churma, live chaat counters and full wedding buffets. Family-run, Housing Board, Jhalawar.",
   keywords: [
+    "caterers in Jhalawar",
+    "wedding catering Jhalawar",
+    "dal baati churma caterer",
+    "pure veg caterers Rajasthan",
+    "catering Kota Bundi Baran",
     "JMD Caters",
-    "JMD Events and Caters Jhalawar",
-    "Best Caterers in Jhalawar",
-    "Wedding Catering Rajasthan",
-    "Catering in Kota Rajasthan",
-    "Dal Baati Churma Caterer",
-    "Live Chaat Counter Rajasthan",
-    "Royal Wedding Buffet Caterer",
-    "Vijay Singh Hada JMD",
-    "Himmat Singh Hada Caters",
   ],
-  authors: [{ name: "JMD Events & Caters" }],
   openGraph: {
-    title: "JMD Events & Caters | Crafting Royal Celebrations & Flavors",
-    description:
-      "Premier luxury wedding catering & grand event dining in Jhalawar, Rajasthan. 500+ successful celebrations.",
-    url: "https://jmdcaters.com",
+    title: "JMD Events & Caters, Jhalawar",
+    description: "Pure veg catering for weddings and functions in Jhalawar and nearby towns.",
+    url: SITE_URL,
     siteName: "JMD Events & Caters",
-    images: [
-      {
-        url: "/images/hero_wedding_catering.jpg",
-        width: 1200,
-        height: 630,
-        alt: "JMD Events and Caters Grand Buffet Setup",
-      },
-    ],
+    images: [{ url: "/images/hero_wedding_catering.jpg", width: 1200, height: 630, alt: "JMD Events & Caters" }],
     locale: "en_IN",
     type: "website",
   },
@@ -62,7 +53,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={`${playfair.variable} ${jakarta.variable} scroll-smooth`}>
-      <body className="min-h-screen flex flex-col antialiased bg-[#FAF6F0] text-[#1E1A1A] selection:bg-[#C9A84C] selection:text-[#3F0B0B]">
+      <body className="min-h-screen flex flex-col antialiased bg-[#FAF6F0] text-[#1E1A1A]">
         {children}
       </body>
     </html>

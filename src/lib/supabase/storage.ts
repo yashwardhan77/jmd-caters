@@ -1,61 +1,43 @@
-import { supabase, isSupabaseConfigured } from "./client";
+"use client";
+
+import { createBrowserSupabase } from "./browser";
+import { MAX_UPLOAD_BYTES, type UploadFolder } from "@/lib/images/presets";
 
 export const BUCKET_NAME = "jmd-media";
+const EXTENSIONS: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/avif": "avif",
+};
 
 /**
- * Upload an image file directly to Supabase Storage bucket
- * Returns the public accessible URL
+ * Uploads an already cropped and compressed photo to the Supabase bucket.
+ * The storage rules only accept uploads from signed-in admins.
  */
 export async function uploadImageToSupabase(
-  file: File,
-  folder: "gallery" | "packages" | "banners" | "general" = "general"
+  image: Blob,
+  folder: UploadFolder = "general"
 ): Promise<{ url: string | null; error?: string }> {
-  // If Supabase is not configured, create a local object URL / base64 for immediate preview
-  if (!isSupabaseConfigured || !supabase) {
-    return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        resolve({ url: reader.result as string });
-      };
-      reader.onerror = () => {
-        resolve({ url: null, error: "Failed to read local image file" });
-      };
-      reader.readAsDataURL(file);
-    });
+  const ext = EXTENSIONS[image.type];
+  if (!ext) {
+    return { url: null, error: "Please choose a JPG, PNG, WebP or AVIF image." };
+  }
+  if (image.size > MAX_UPLOAD_BYTES) {
+    return { url: null, error: "This photo is larger than 5 MB. Please choose a smaller one." };
   }
 
-  try {
-    const fileExt = file.name.split(".").pop()?.toLowerCase() || "jpg";
-    const fileName = `${folder}/${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
+  const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
 
-    // Upload to bucket
-    const { data, error } = await supabase.storage
-      .from(BUCKET_NAME)
-      .upload(fileName, file, {
-        cacheControl: "3600",
-        upsert: true,
-      });
-
-    if (error) {
-      console.warn("Supabase bucket upload error:", error);
-      // Try fallback to base64 if bucket doesn't exist yet
-      return new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          resolve({ url: reader.result as string, error: error.message });
-        };
-        reader.readAsDataURL(file);
-      });
-    }
-
-    // Get public URL
-    const { data: publicData } = supabase.storage
-      .from(BUCKET_NAME)
-      .getPublicUrl(fileName);
-
-    return { url: publicData.publicUrl };
-  } catch (err: any) {
-    console.error("Storage upload exception:", err);
-    return { url: null, error: err.message || "Failed to upload image" };
+  const supabase = createBrowserSupabase();
+  const { error } = await supabase.storage
+    .from(BUCKET_NAME)
+    .upload(path, image, { cacheControl: "31536000", upsert: false, contentType: image.type });
+  if (error) {
+    console.error("Image upload failed:", error.message);
+    return { url: null, error: "Upload failed. Please sign in again and retry." };
   }
+
+  const { data } = supabase.storage.from(BUCKET_NAME).getPublicUrl(path);
+  return { url: data.publicUrl };
 }

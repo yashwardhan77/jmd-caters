@@ -1,31 +1,29 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { Lock, ArrowRight, ShieldCheck, Sparkles, AlertCircle } from "lucide-react";
+import { Lock, Mail, ArrowRight, AlertCircle } from "lucide-react";
+import { signIn } from "@/lib/actions/auth";
 
 export default function AdminLoginPage() {
-  const router = useRouter();
-  const [pin, setPin] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
     setError("");
-
-    // Standard admin passcode check (can be 7777 or admin123 or jmd2026)
-    if (pin === "7777" || pin === "admin123" || pin === "jmd2026") {
-      sessionStorage.setItem("jmd_admin_auth", "true");
-      sessionStorage.setItem("jmd_admin_user", "Event Director");
-      router.push("/admin");
-    } else {
-      setError("Invalid Passcode. Please enter valid admin PIN.");
-      setLoading(false);
+    try {
+      // On success the server redirects to /admin and this never returns.
+      const result = await signIn(email, password);
+      setError(result.error);
+    } catch {
+      setError("Could not sign in. Please check your internet connection and try again.");
     }
+    setLoading(false);
   };
 
   return (
@@ -64,22 +62,37 @@ export default function AdminLoginPage() {
             )}
 
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#C9A84C] mb-2 flex items-center gap-1.5">
-                <Lock className="w-3.5 h-3.5" />
-                <span>Enter Admin Access PIN / Passcode</span>
+              <label htmlFor="email" className="block text-xs font-bold uppercase tracking-wider text-[#C9A84C] mb-2 flex items-center gap-1.5">
+                <Mail className="w-3.5 h-3.5" />
+                <span>Email</span>
               </label>
               <input
-                type="password"
+                id="email"
+                type="email"
                 required
                 autoFocus
-                placeholder="Enter 4-digit PIN or password..."
-                value={pin}
-                onChange={(e) => setPin(e.target.value)}
-                className="w-full bg-[#140303] border border-[#C9A84C]/40 focus:border-[#C9A84C] rounded-xl px-4 py-3 text-center tracking-widest text-lg font-mono text-[#F5E6B3] focus:outline-none shadow-inner"
+                autoComplete="username"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full bg-[#140303] border border-[#C9A84C]/40 focus:border-[#C9A84C] rounded-xl px-4 py-3 text-sm text-[#F5E6B3] focus:outline-none shadow-inner"
               />
-              <p className="text-[11px] text-white/50 text-center mt-2">
-                Default Access PIN: <span className="text-[#E7C970] font-bold">7777</span>
-              </p>
+            </div>
+
+            <div>
+              <label htmlFor="password" className="block text-xs font-bold uppercase tracking-wider text-[#C9A84C] mb-2 flex items-center gap-1.5">
+                <Lock className="w-3.5 h-3.5" />
+                <span>Password</span>
+              </label>
+              <input
+                id="password"
+                type="password"
+                required
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full bg-[#140303] border border-[#C9A84C]/40 focus:border-[#C9A84C] rounded-xl px-4 py-3 text-sm text-[#F5E6B3] focus:outline-none shadow-inner"
+              />
             </div>
 
             <button
@@ -87,7 +100,7 @@ export default function AdminLoginPage() {
               disabled={loading}
               className="w-full flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-gradient-to-r from-[#C9A84C] to-[#E7C970] hover:from-[#E7C970] hover:to-[#C9A84C] text-[#240808] font-bold text-xs sm:text-sm uppercase tracking-wider shadow-lg transition-all"
             >
-              <span>{loading ? "Authenticating..." : "Unlock Dashboard"}</span>
+              <span>{loading ? "Signing in..." : "Sign In"}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
@@ -97,7 +110,7 @@ export default function AdminLoginPage() {
               href="/"
               className="text-xs text-white/70 hover:text-[#F5E6B3] transition-colors"
             >
-              ?? Return to Public Website
+              ← Return to Public Website
             </Link>
           </div>
         </div>

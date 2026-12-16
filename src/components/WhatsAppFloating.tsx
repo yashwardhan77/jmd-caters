@@ -1,152 +1,23 @@
 "use client";
 
-import { useState } from "react";
-import { BUSINESS_INFO } from "@/lib/constants";
-import { MessageCircle, Phone, X, ChevronUp, Sparkles, Send } from "lucide-react";
+import { useSiteSettings } from "@/components/SiteSettingsProvider";
 
+/** Small WhatsApp button in the corner: opens a chat with the main number. */
 export default function WhatsAppFloating() {
-  const [isOpen, setIsOpen] = useState(false);
-  const [quickEvent, setQuickEvent] = useState("Wedding");
-  const [quickGuests, setQuickGuests] = useState("300");
-
-  const generateWhatsAppUrl = (whatsappNumber: string) => {
-    const text = `Namaste! I am visiting your website and want to inquire about catering services for a ${quickEvent} with approx ${quickGuests} guests. Please share menu options and price estimate.`;
-    return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(text)}`;
-  };
-
+  const settings = useSiteSettings();
+  const text = "Namaste! I saw your website and want to ask about catering for an event.";
   return (
-    <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end">
-      {/* Floating Popup Modal */}
-      {isOpen && (
-        <div className="mb-3 w-80 sm:w-96 bg-[#2A0808] border-2 border-[#C9A84C] rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-200">
-          {/* Header */}
-          <div className="bg-gradient-to-r from-[#4A0E0E] to-[#6B1A1A] p-4 text-white border-b border-[#C9A84C]/40 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-emerald-600 flex items-center justify-center text-white shadow-md">
-                <MessageCircle className="w-6 h-6" />
-              </div>
-              <div>
-                <h4 className="font-royal text-sm font-bold text-[#F5E6B3]">
-                  JMD Caters WhatsApp
-                </h4>
-                <p className="text-[11px] text-emerald-400 font-medium flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                  Online ?" Instant Reply
-                </p>
-              </div>
-            </div>
-            <button
-              onClick={() => setIsOpen(false)}
-              className="p-1 rounded-full text-white/70 hover:text-white hover:bg-white/10"
-              aria-label="Close WhatsApp chat"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-
-          {/* Body */}
-          <div className="p-4 space-y-3 bg-[#1F0505] text-xs">
-            <div className="p-2.5 rounded-lg bg-[#380C0C] border border-[#C9A84C]/25 text-white/90">
-              <p className="font-medium text-[#F5E6B3] flex items-center gap-1 mb-1">
-                <Sparkles className="w-3.5 h-3.5 text-[#C9A84C]" />
-                Planning an Event in Rajasthan?
-              </p>
-              <p className="text-white/75 text-[11px]">
-                Chat directly with our event directors for customized menu packages, live counter options & best rates.
-              </p>
-            </div>
-
-            {/* Quick selectors */}
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="text-[10px] uppercase font-bold text-[#C9A84C] block mb-1">
-                  Event Type
-                </label>
-                <select
-                  value={quickEvent}
-                  onChange={(e) => setQuickEvent(e.target.value)}
-                  className="w-full bg-[#2A0808] border border-white/20 rounded-md p-1.5 text-white text-xs focus:border-[#C9A84C] focus:outline-none"
-                >
-                  <option value="Wedding">Wedding</option>
-                  <option value="Reception / Sangeet">Reception / Sangeet</option>
-                  <option value="Birthday Party">Birthday Party</option>
-                  <option value="Griha Pravesh">Griha Pravesh</option>
-                  <option value="Corporate Dinner">Corporate Dinner</option>
-                </select>
-              </div>
-              <div>
-                <label className="text-[10px] uppercase font-bold text-[#C9A84C] block mb-1">
-                  Estimated Guests
-                </label>
-                <select
-                  value={quickGuests}
-                  onChange={(e) => setQuickGuests(e.target.value)}
-                  className="w-full bg-[#2A0808] border border-white/20 rounded-md p-1.5 text-white text-xs focus:border-[#C9A84C] focus:outline-none"
-                >
-                  <option value="100 to 250">100 - 250 Guests</option>
-                  <option value="250 to 500">250 - 500 Guests</option>
-                  <option value="500 to 1000">500 - 1,000 Guests</option>
-                  <option value="1000+">1,000+ Guests</option>
-                </select>
-              </div>
-            </div>
-
-            {/* Select Contact Owner */}
-            <div className="pt-2 border-t border-white/10 space-y-1.5">
-              <div className="text-[10px] uppercase tracking-wider text-[#C9A84C] font-bold">
-                Choose Event Manager to Chat:
-              </div>
-
-              {BUSINESS_INFO.contacts.map((contact) => (
-                <a
-                  key={contact.name}
-                  href={generateWhatsAppUrl(contact.whatsapp)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-between p-2 rounded-lg bg-[#2E0A0A] hover:bg-emerald-950/60 border border-[#C9A84C]/30 hover:border-emerald-500 transition-all group"
-                >
-                  <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-full bg-emerald-700/60 flex items-center justify-center text-emerald-300 text-xs font-bold">
-                      {contact.name[0]}
-                    </div>
-                    <div>
-                      <div className="font-semibold text-white group-hover:text-emerald-300">
-                        {contact.name}
-                      </div>
-                      <div className="text-[10px] text-white/50">{contact.phone}</div>
-                    </div>
-                  </div>
-                  <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-400 group-hover:translate-x-0.5 transition-transform">
-                    <Send className="w-3 h-3" />
-                    Chat
-                  </span>
-                </a>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Main Trigger Button */}
-      <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="group flex items-center gap-2.5 px-4 py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-full shadow-2xl hover:shadow-emerald-500/50 border-2 border-white/40 transition-all duration-300 transform hover:scale-105 active:scale-95"
-        aria-label="Open WhatsApp live inquiry"
-      >
-        <div className="relative">
-          <MessageCircle className="w-6 h-6 fill-white" />
-          <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-yellow-300 rounded-full animate-ping" />
-          <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-yellow-400 rounded-full" />
-        </div>
-        <span className="font-bold text-xs sm:text-sm tracking-wide hidden sm:inline">
-          {isOpen ? "Close Chat" : "Inquire on WhatsApp"}
-        </span>
-        <ChevronUp
-          className={`w-4 h-4 transition-transform duration-300 hidden sm:inline ${
-            isOpen ? "rotate-180" : ""
-          }`}
-        />
-      </button>
-    </div>
+    <a
+      href={`https://wa.me/${settings.primaryWhatsapp}?text=${encodeURIComponent(text)}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Chat on WhatsApp"
+      className="fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full bg-[#25D366] hover:bg-[#1ebe5b] text-white shadow-lg p-3 sm:pl-3 sm:pr-4"
+    >
+      <svg viewBox="0 0 24 24" className="w-6 h-6 fill-current" aria-hidden="true">
+        <path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.6-.92-2.2-.24-.58-.49-.5-.67-.5h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2.01-1.42.25-.7.25-1.3.17-1.42-.07-.13-.27-.2-.57-.35zM12.04 21.5h-.01a9.45 9.45 0 0 1-4.82-1.32l-.35-.21-3.58.94.96-3.49-.23-.36a9.43 9.43 0 0 1-1.45-5.03c0-5.22 4.25-9.46 9.48-9.46 2.53 0 4.9.99 6.69 2.78a9.4 9.4 0 0 1 2.77 6.69c0 5.22-4.25 9.46-9.46 9.46zm8.05-17.52A11.32 11.32 0 0 0 12.04.65C5.77.65.66 5.75.66 12.03c0 2 .52 3.96 1.52 5.69L.56 23.65l6.07-1.59a11.36 11.36 0 0 0 5.41 1.38h.01c6.27 0 11.38-5.1 11.38-11.38 0-3.04-1.18-5.9-3.34-8.05z" />
+      </svg>
+      <span className="hidden sm:inline text-sm font-semibold">WhatsApp</span>
+    </a>
   );
 }
