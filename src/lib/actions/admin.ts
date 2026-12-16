@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath, updateTag } from "next/cache";
+import { after } from "next/server";
+import { SITE_URL } from "@/lib/site-url";
 import { requireAdminAction } from "@/lib/auth/admin";
 import { SITE_CONTENT_TAG } from "@/lib/data/site";
 import {
@@ -81,10 +83,25 @@ function googleLink(v: unknown): string | null {
   }
 }
 
+/** Public pages that show content from the database. */
+const PUBLIC_PAGES = ["/", "/packages", "/gallery", "/about", "/contact"];
+
 /** Makes the public website show the change straight away. */
 function publish() {
   updateTag(SITE_CONTENT_TAG);
   revalidatePath("/", "layout");
+  // On Vercel, the first visit after a change still gets the old copy of a page
+  // while the new one is built. Opening every public page here takes that visit,
+  // so real visitors see the change.
+  if (process.env.VERCEL) after(refreshPublicPages);
+}
+
+async function refreshPublicPages() {
+  const results = await Promise.allSettled(
+    PUBLIC_PAGES.map((path) => fetch(SITE_URL + path, { cache: "no-store" }))
+  );
+  const failed = results.filter((r) => r.status === "rejected" || !r.value.ok).length;
+  if (failed > 0) console.error(`admin: could not refresh ${failed} public page(s) after a change`);
 }
 
 function failed(what: string, error: { message: string }): ActionResult {

@@ -203,9 +203,13 @@ Use a **separate Supabase project** for the live site, so test data never mixes 
 3. In Supabase → Authentication → Sign In / Providers, turn **off** "Allow new users to sign up" (admins are only added with the script).
 4. Gmail App Password for enquiry emails: on the Gmail account turn on 2-Step Verification, then create one at https://myaccount.google.com/apppasswords.
 5. In Vercel → Project → Settings → Environment Variables, add every variable from section 6 **except** `SUPABASE_DB_URL`, with the live values and `NEXT_PUBLIC_SITE_URL` set to the real domain.
-6. Push to `main`. Vercel builds and deploys. The build reads the database, so the variables must exist before the first push.
+6. Push to `main`. Vercel builds and deploys. The build reads the database, so the variables must exist before the first push. If they are missing the build stops with "Supabase is not configured"; add them, then **Redeploy** (saving variables does not start a new build).
 7. Check: open the site, send a test enquiry, see it in `/admin/enquiries` and in the email inbox, then delete it.
+
+**Server region.** `vercel.json` runs the server code in the same region as the database, so admin pages and enquiries are fast. It is `hnd1` (Tokyo) while the site uses the Tokyo project `jmd-caters-dev`. When you move to the Mumbai project, change it to `bom1`.
+
+**After an admin change.** Saving in the admin panel updates the data at once. On Vercel the first visit to a page after a change would still get the old copy while the new one is built, so the save also opens every public page once in the background; visitors then see the change.
 
 ---
 
-*Last updated 15 December 2026.*
+*Last updated 16 December 2026.*
