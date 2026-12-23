@@ -63,6 +63,63 @@ function optionalImage(v: unknown): string | null {
   return url === "" ? "" : imageUrl(url);
 }
 
+const BUCKET = "jmd-media";
+
+/** Path inside our bucket for an uploaded photo URL, or null if the URL is not one of our uploads. */
+function bucketPath(url: unknown): string | null {
+  if (typeof url !== "string") return null;
+  const prefix = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${BUCKET}/`;
+  if (!url.startsWith(prefix)) return null;
+  const path = url.slice(prefix.length);
+  return /^[\w-]+\/[\w.-]+$/.test(path) ? path : null;
+}
+
+/** True if any package, stall, gallery photo or website setting still shows this photo (or if we cannot tell). */
+async function photoInUse(supabase: Supabase, url: string): Promise<boolean> {
+  const [gallery, packages, stalls, settings] = await Promise.all([
+    supabase.from("gallery").select("id").eq("image_url", url).limit(1),
+    supabase.from("packages").select("id").eq("image_url", url).limit(1),
+    supabase.from("live_counters").select("id").eq("image_url", url).limit(1),
+    supabase.from("settings").select("hero_image, about_image, team_image").eq("id", 1).single(),
+  ]);
+  if (gallery.error || packages.error || stalls.error || settings.error) return true; // keep the file when unsure
+  const s = settings.data;
+  return (
+    gallery.data.length > 0 ||
+    packages.data.length > 0 ||
+    stalls.data.length > 0 ||
+    [s.hero_image, s.about_image, s.team_image].includes(url)
+  );
+}
+
+/**
+ * Deletes an uploaded photo from storage once nothing on the website uses it,
+ * so replaced, removed or cancelled photos do not pile up in the bucket.
+ */
+async function removePhotoIfUnused(supabase: Supabase, url: unknown) {
+  const path = bucketPath(url);
+  if (!path || (await photoInUse(supabase, url as string))) return;
+  const { data, error } = await supabase.storage.from(BUCKET).remove([path]);
+  if (error) console.error("admin: could not delete unused photo:", error.message);
+  // Storage reports success even when the storage rules stopped the delete.
+  else if (data.length === 0) console.error("admin: unused photo was not deleted (missing storage permission?):", path);
+}
+
+/** Called when an admin uploads a photo but then cancels or replaces it before saving. */
+export async function discardUpload(url: string): Promise<ActionResult> {
+  const { supabase } = await requireAdminAction();
+  if (!bucketPath(url)) return { ok: false, error: "Unknown photo." };
+  await removePhotoIfUnused(supabase, url);
+  return { ok: true };
+}
+
+/** Current photo of a row, to clean up after it is replaced or deleted. */
+async function currentPhoto(supabase: Supabase, table: string, id: unknown): Promise<string> {
+  if (!isExisting(id)) return "";
+  const { data } = await supabase.from(table).select("image_url").eq("id", id).maybeSingle();
+  return (data?.image_url as string | undefined) ?? "";
+}
+
 /** Only links to Google (Maps / Business profile) are accepted for the reviews link. */
 function googleLink(v: unknown): string | null {
   const url = str(v, 500);
@@ -120,11 +177,15 @@ async function nextSortOrder(supabase: Supabase, table: string, atStart = false)
   return atStart ? edge - 1 : edge + 1;
 }
 
+const PHOTO_TABLES = ["gallery", "packages", "live_counters"];
+
 async function remove(table: string, id: unknown, what: string): Promise<ActionResult> {
   const { supabase } = await requireAdminAction();
   if (!isExisting(id)) return { ok: false, error: "Unknown item." };
+  const photo = PHOTO_TABLES.includes(table) ? await currentPhoto(supabase, table, id) : "";
   const { error } = await supabase.from(table).delete().eq("id", id);
   if (error) return failed(`delete the ${what}`, error);
+  await removePhotoIfUnused(supabase, photo);
   publish();
   return { ok: true };
 }
@@ -221,10 +282,12 @@ export async function savePackage(pkg: CateringPackage): Promise<ActionResult> {
     active: pkg.active !== false,
   };
 
+  const oldPhoto = await currentPhoto(supabase, "packages", pkg.id);
   const { error } = isExisting(pkg.id)
     ? await supabase.from("packages").update(row).eq("id", pkg.id)
     : await supabase.from("packages").insert({ ...row, sort_order: await nextSortOrder(supabase, "packages") });
   if (error) return failed("save the package", error);
+  if (oldPhoto !== image) await removePhotoIfUnused(supabase, oldPhoto);
   publish();
   return { ok: true };
 }
@@ -264,10 +327,12 @@ export async function saveLiveCounter(counter: LiveCounter): Promise<ActionResul
     active: counter.active !== false,
   };
 
+  const oldPhoto = await currentPhoto(supabase, "live_counters", counter.id);
   const { error } = isExisting(counter.id)
     ? await supabase.from("live_counters").update(row).eq("id", counter.id)
     : await supabase.from("live_counters").insert({ ...row, sort_order: await nextSortOrder(supabase, "live_counters") });
   if (error) return failed("save the stall", error);
+  if (oldPhoto !== image) await removePhotoIfUnused(supabase, oldPhoto);
   publish();
   return { ok: true };
 }
@@ -310,10 +375,12 @@ export async function saveGalleryItem(item: GalleryItem): Promise<ActionResult> 
     active: item.active !== false,
   };
 
+  const oldPhoto = await currentPhoto(supabase, "gallery", item.id);
   const { error } = isExisting(item.id)
     ? await supabase.from("gallery").update(row).eq("id", item.id)
     : await supabase.from("gallery").insert({ ...row, sort_order: await nextSortOrder(supabase, "gallery", true) });
   if (error) return failed("save the photo", error);
+  if (oldPhoto !== image) await removePhotoIfUnused(supabase, oldPhoto);
   publish();
   return { ok: true };
 }
@@ -424,6 +491,12 @@ export async function saveSettings(s: SiteSettings): Promise<ActionResult> {
     return { ok: false, error: "The Google link must be your Google Maps / Business profile link (https://...)." };
   }
 
+  const { data: before } = await supabase
+    .from("settings")
+    .select("hero_image, about_image, team_image")
+    .eq("id", 1)
+    .single();
+
   const { error } = await supabase
     .from("settings")
     .update({
@@ -453,6 +526,9 @@ export async function saveSettings(s: SiteSettings): Promise<ActionResult> {
     })
     .eq("id", 1);
   if (error) return failed("save the settings", error);
+  for (const photo of [before?.hero_image, before?.about_image, before?.team_image]) {
+    if (photo && ![heroImage, aboutImage, teamImage].includes(photo)) await removePhotoIfUnused(supabase, photo);
+  }
   publish();
   return { ok: true };
 }

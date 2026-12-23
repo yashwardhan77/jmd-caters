@@ -115,8 +115,8 @@ export default function ImageUploadButton({ folder, onUploaded, label = "Upload"
 
       {selected &&
         createPortal(
-          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/90">
-            <div className="w-full max-w-3xl rounded-2xl bg-[#240808] border border-[#C9A84C]/40 shadow-2xl overflow-hidden text-sm text-white">
+          <div className="fixed inset-0 z-[60] flex items-center justify-center p-2 sm:p-4 bg-black/90">
+            <div className="w-full max-w-3xl max-h-[95dvh] overflow-y-auto rounded-2xl bg-[#240808] border border-[#C9A84C]/40 shadow-2xl text-sm text-white">
               <div className="flex items-center justify-between px-5 py-3 border-b border-white/10">
                 <div className="flex items-center gap-2 font-royal text-lg font-bold text-[#F5E6B3]">
                   <Crop className="w-4 h-4 text-[#C9A84C]" />
@@ -133,7 +133,7 @@ export default function ImageUploadButton({ folder, onUploaded, label = "Upload"
                 </button>
               </div>
 
-              <div className="relative h-[55vh] min-h-64 bg-black">
+              <div className="relative h-[50dvh] min-h-56 bg-black">
                 <Cropper
                   image={selected.previewUrl}
                   crop={crop}

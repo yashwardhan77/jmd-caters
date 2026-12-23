@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { getLiveCounters, saveLiveCounter, deleteLiveCounter } from "@/lib/actions/admin";
+import { getLiveCounters, saveLiveCounter, deleteLiveCounter, discardUpload } from "@/lib/actions/admin";
 import ImageUploadButton from "@/components/admin/ImageUploadButton";
 import { LiveCounter } from "@/types";
 import { Plus, Edit2, Trash2, Save, X, Check } from "lucide-react";
@@ -12,6 +12,8 @@ export default function AdminLiveCountersPage() {
   const [loading, setLoading] = useState(true);
   const [editingCounter, setEditingCounter] = useState<LiveCounter | null>(null);
   const [isNew, setIsNew] = useState(false);
+  /** Photo the item had when the editor opened (already saved). */
+  const [savedImage, setSavedImage] = useState("");
   const [saving, setSaving] = useState(false);
   const [itemsString, setItemsString] = useState("");
 
@@ -47,13 +49,21 @@ export default function AdminLiveCountersPage() {
     };
     setEditingCounter(newCnt);
     setItemsString(newCnt.items.join("\n"));
+    setSavedImage("");
     setIsNew(true);
   };
 
   const handleEdit = (counter: LiveCounter) => {
     setEditingCounter(counter);
     setItemsString(counter.items.join("\n"));
+    setSavedImage(counter.image);
     setIsNew(false);
+  };
+
+  /** Closes the editor without saving; a photo uploaded in it is deleted again. */
+  const closeEditor = () => {
+    if (editingCounter?.image && editingCounter.image !== savedImage) void discardUpload(editingCounter.image);
+    setEditingCounter(null);
   };
 
   const handleSave = async (e: React.SubmitEvent<HTMLFormElement>) => {
@@ -190,13 +200,13 @@ export default function AdminLiveCountersPage() {
       {/* Edit / Add Modal */}
       {editingCounter && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#240808] border-2 border-[#C9A84C] text-white rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-2xl flex flex-col">
+          <div className="bg-[#240808] border-2 border-[#C9A84C] text-white rounded-2xl max-w-xl w-full max-h-[90dvh] overflow-y-auto shadow-2xl flex flex-col">
             <div className="p-6 border-b border-[#C9A84C]/40 flex items-center justify-between sticky top-0 bg-[#240808] z-10">
               <h2 className="font-royal text-xl font-bold text-[#F5E6B3]">
                 {isNew ? "Create Live Stall Counter" : `Edit: ${editingCounter.title}`}
               </h2>
               <button
-                onClick={() => setEditingCounter(null)}
+                onClick={closeEditor}
                 className="p-1 rounded-full text-white/60 hover:text-white"
               >
                 <X className="w-6 h-6" />
@@ -285,7 +295,11 @@ export default function AdminLiveCountersPage() {
                   <ImageUploadButton
                     folder="stalls"
                     label="Upload File"
-                    onUploaded={(url) => setEditingCounter((prev) => (prev ? { ...prev, image: url } : prev))}
+                    onUploaded={(url) => {
+                      // A photo uploaded earlier in this editor is replaced before it was saved.
+                      if (editingCounter?.image && editingCounter.image !== savedImage && editingCounter.image !== url) void discardUpload(editingCounter.image);
+                      setEditingCounter((prev) => (prev ? { ...prev, image: url } : prev));
+                    }}
                   />
                 </div>
               </div>
@@ -314,7 +328,7 @@ export default function AdminLiveCountersPage() {
               <div className="p-4 rounded-xl bg-black/30 border border-white/10 flex items-center justify-end gap-3 mt-4">
                 <button
                   type="button"
-                  onClick={() => setEditingCounter(null)}
+                  onClick={closeEditor}
                   className="px-4 py-2 rounded-xl bg-white/10 text-white text-xs font-semibold"
                 >
                   Cancel
