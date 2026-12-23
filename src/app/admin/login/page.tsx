@@ -108,7 +108,7 @@ export default function AdminLoginPage() {
           <div className="mt-6 pt-5 border-t border-white/10 text-center">
             <Link
               href="/"
-              className="text-xs text-white/70 hover:text-[#F5E6B3] transition-colors"
+              className="inline-flex items-center min-h-11 px-3 text-xs text-white/70 hover:text-[#F5E6B3] transition-colors"
             >
               ← Return to Public Website
             </Link>
