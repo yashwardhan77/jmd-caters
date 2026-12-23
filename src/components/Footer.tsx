@@ -67,11 +67,17 @@ export default async function Footer() {
       </div>
 
       <div className="border-t border-white/10">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row justify-between gap-2 text-xs text-white/50">
+        {/* Extra space at the bottom on phones keeps these links above the browser's
+            toolbar and clear of the round WhatsApp button. */}
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4 pb-24 sm:py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-white/50">
           <span>
             © {new Date().getFullYear()} {settings.name}, {settings.city}
           </span>
-          <Link href="/admin/login" className="hover:text-white/80">
+          {/* Big enough to tap with a thumb (at least 44px high). */}
+          <Link
+            href="/admin/login"
+            className="self-start sm:self-auto inline-flex items-center min-h-11 px-4 -mx-4 sm:mx-0 sm:px-3 rounded-md text-sm text-white/60 hover:text-white/90 hover:bg-white/5 active:bg-white/10"
+          >
             Staff login
           </Link>
         </div>

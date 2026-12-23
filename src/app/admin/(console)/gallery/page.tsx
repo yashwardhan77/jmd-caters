@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { getGallery, saveGalleryItem, deleteGalleryItem } from "@/lib/actions/admin";
+import { getGallery, saveGalleryItem, deleteGalleryItem, discardUpload } from "@/lib/actions/admin";
 import ImageUploadButton from "@/components/admin/ImageUploadButton";
 import { GalleryItem } from "@/types";
 import { Plus, Trash2, X } from "lucide-react";
@@ -68,6 +68,21 @@ export default function AdminGalleryPage() {
       description: "",
       featured: true,
     });
+  };
+
+  const emptyItem: Partial<GalleryItem> = {
+    title: "",
+    category: "wedding",
+    imageUrl: "",
+    description: "",
+    featured: true,
+  };
+
+  /** Closes the form without saving; a photo uploaded in it is deleted again. */
+  const closeModal = () => {
+    if (newItem.imageUrl) void discardUpload(newItem.imageUrl);
+    setNewItem(emptyItem);
+    setModalOpen(false);
   };
 
   const handleDelete = async (id: string) => {
@@ -147,11 +162,11 @@ export default function AdminGalleryPage() {
       {/* Add Photo Modal */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#240808] border-2 border-[#C9A84C] text-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+          <div className="bg-[#240808] border-2 border-[#C9A84C] text-white rounded-2xl max-w-lg w-full max-h-[90dvh] overflow-y-auto p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <h2 className="font-royal text-lg font-bold text-[#F5E6B3]">Upload Photo to Gallery</h2>
               <button
-                onClick={() => setModalOpen(false)}
+                onClick={closeModal}
                 className="p-1 rounded-full text-white/60 hover:text-white"
               >
                 <X className="w-6 h-6" />
@@ -208,7 +223,11 @@ export default function AdminGalleryPage() {
                   <ImageUploadButton
                     folder="gallery"
                     label="Upload"
-                    onUploaded={(url) => setNewItem((prev) => ({ ...prev, imageUrl: url }))}
+                    onUploaded={(url) => {
+                      // A photo uploaded earlier in this form is replaced before it was saved.
+                      if (newItem.imageUrl && newItem.imageUrl !== url) void discardUpload(newItem.imageUrl);
+                      setNewItem((prev) => ({ ...prev, imageUrl: url }));
+                    }}
                   />
                 </div>
               </div>
@@ -229,7 +248,7 @@ export default function AdminGalleryPage() {
               <div className="pt-3 border-t border-white/10 flex justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() => setModalOpen(false)}
+                  onClick={closeModal}
                   className="px-4 py-2 rounded-xl bg-white/10 text-white font-semibold"
                 >
                   Cancel
